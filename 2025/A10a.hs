@@ -1,4 +1,5 @@
 import Control.Monad
+import Data.Function
 import Data.List
 import Data.List.Split
 import Data.Maybe
@@ -54,11 +55,20 @@ step buttons state = zipWith (\b i -> if i `elem` buttons then not b else b) sta
 
 search :: ([Bool], [[Int]], [Int]) -> Int
 search (target, buttons, _) =
-  minimum $ concatMap try $ subsequences buttons
+  minimum $ map length $ everything Map.! target
   where
     start = map (const False) target
+
+    -- everything :: ()
+    everything =
+      Map.fromList
+      $ map (\x -> (fst (head x), map snd x))
+      $ groupBy ((==) `on` fst) $ sort $ map (\sub -> (eval sub, sub))
+      $ subsequences buttons
+    eval sub = foldr step start sub
+
     try :: [[Int]] -> [Int]
-    try sub = if foldr step target sub == start then [length sub] else []
+    try sub = if eval sub == target then [length sub] else []
 
 
 
