@@ -43,14 +43,18 @@ traceShow' s = traceShow s s
 
 parse lines =
   listArray ((0,0), ((length $ head lines) - 1, (length lines) - 1)) (map (=='#') $ concat lines)
-offset (x, y) (dx, dy) = (x+dx, y+dy)
+vadd (x, y) (dx, dy) = (x+dx, y+dy)
+
+rotate (x, y) = (-y, x)
+rotations v = take 4 $ iterate rotate v
+
+square p v = scanl vadd p (rotations v)
+
+
+check lines pos = inRange (bounds lines) pos && lines ! pos
 
 test lines pos d =
-  inRange (bounds lines) (offset pos (d, d))
-  && lines ! pos
-  && lines ! offset pos (d, 0)
-  && lines ! offset pos (0, d)
-  && lines ! offset pos (d, d)
+  all (check lines) $ square pos (d, 0)
 
 amt lines (x, y) =
   min (bx - x) (by - y)
