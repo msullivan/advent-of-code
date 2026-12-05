@@ -55,18 +55,13 @@ protect f n =
 
 parse lines = map (protect . apply) $ words $ filter (\c -> c /= '[' && c /= ']') lines
 
-get ops states = do
-  n <- states
-  o1 <- ops
-  return $ o1 n
-
-go ops states = nub $ ops <*> states
-
-loop ops states =
-  if traceShow' (length states) == length states' then states else loop ops states'
-  where states' = go ops states
+loop ops states new =
+  if (length states) == length states' then states else loop ops states' new'
+  where
+    new' = (nub (ops <*> new)) \\ states
+    states' = states ++ new'
 
 
-solve ops = sum $ loop ops [0]
+solve ops = sum $ loop ops [0] [0]
 
 main = answer $ solve . parse
