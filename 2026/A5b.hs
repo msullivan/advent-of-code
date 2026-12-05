@@ -56,12 +56,12 @@ protect f n =
 parse lines = map (protect . apply) $ words $ filter (\c -> c /= '[' && c /= ']') lines
 
 loop ops states new =
-  if (length states) == length states' then states else loop ops states' new'
+  if Set.size states == Set.size states' then states else loop ops states' new'
   where
-    new' = (nub (ops <*> new)) \\ states
-    states' = states ++ new'
+    new' = Set.difference (Set.fromList (ops <*> Set.toList new)) states
+    states' = Set.union states new'
 
 
-solve ops = sum $ loop ops [0] [0]
+solve ops = sum $ loop ops (Set.fromList [0]) (Set.fromList [0])
 
 main = answer $ solve . parse
