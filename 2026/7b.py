@@ -69,26 +69,8 @@ def main(args):
     target = 'X'
     # target = 'SHOVEL'
 
-    todo = [target]
-    seen = set()
-    while todo:
-        u = todo.pop()
-        if u in seen:
-            continue
-        seen.add(u)
-        for v in graph[u]:
-            todo.append(v)
-
-    print(len(seen))
-    print(len(graph))
-
-    # for i, instr in enumerate(m.values()):
     for i, instr in enumerate(data):
         parts = instr.split(' ')
-        if parts[0] not in seen:
-            assert parts[-1] not in seen
-            assert parts[-3] not in seen
-            continue
         spot = x, y = vec(parts[0])
         if 'is at' in instr:
             ix, iy = tuple(extract(instr))
@@ -97,10 +79,8 @@ def main(args):
         elif 'from' in instr:
             dx, dy = tuple(extract(instr))
             x2, y2 = vec(parts[-1])
-            # opt.add(x == x2 + dx)
-            # opt.add(y == y2 + dy)
-            opt.assert_and_track(x == x2 + dx, parts[0] + '_x' + str(i))
-            opt.assert_and_track(y == y2 + dy, parts[0] + '_y' + str(i))
+            opt.add(x == x2 + dx)
+            opt.add(y == y2 + dy)
         else:
             v0x, v0y = vec(parts[-3])
             v1x, v1y = vec(parts[-1])
@@ -109,10 +89,8 @@ def main(args):
 
 
     res = opt.check()
-    print("Conflicting constraints:", opt.unsat_core())
     assert res == sat, res
     model = opt.model()
-    print(model)
 
     x, y = vec(target)
     tx, ty = model[x].as_long(), model[y].as_long()
