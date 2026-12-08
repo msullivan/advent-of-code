@@ -65,14 +65,14 @@ def main(args):
 
     def go(v):
         instr = m[v]
+        parts = instr.split(' ')
         if 'is at' in instr:
             return tuple(extract(instr))
         elif 'from' in instr:
             off = tuple(extract(instr))
-            pos = go(instr.split(' ')[-1])
+            pos = go(parts[-1])
             return vadd(off, pos)
         else:
-            parts = instr.split(' ')
             v0, v1 = go(parts[-3]), go(parts[-1])
             return vadd(v0, vscale(0.5, vsub(v1, v0)))
 
