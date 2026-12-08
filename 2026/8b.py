@@ -46,6 +46,30 @@ def turn(v, d='left'):
     return VDIRS[(VDIRS.index(v) + n) % len(VDIRS)]
 
 
+def binary_search(pred, lo, hi=None):
+    """Finds the first n in [lo, hi) such that pred(n) holds.
+
+    hi == None -> infty
+    """
+    assert not pred(lo)
+
+    if hi is None:
+        hi = max(lo, 1)
+        while not pred(hi):
+            hi *= 2
+
+    assert pred(hi)
+
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if pred(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+
+    return lo
+
+
 ##############################
 
 def main(args):
@@ -59,32 +83,29 @@ def main(args):
     length, = extract(data[2])
     print(seed, start, length)
 
+    seedlen = len(seed)
+    def step_len(n):
+        return n*(n-1)//2 + seedlen
+
     start += 100000000000000
 
-    L = len(seed)
-    N = 1
-    while L < start + length:
-        L += N
-        N += 1
-    print(L, N)
-
-    total = N
+    # probably math could just do this right
+    total = binary_search(lambda n: step_len(n) >= start + length, 1)
 
     L = len(seed)
     N = 1
-    first = 1
-    while N < total - 2:
-        if len(seed) < 2 * total:
-            seed += ''.join(reversed(seed[N-1:N+N-1]))
-        L += N
+    while len(seed) < 2 * total:
+        seed += ''.join(reversed(seed[N-1:N+N-1]))
         N += 1
 
-    # print(seed, N)
+    # we do two steps just in case it straddles the whatever
+    N = total - 2
+    L = step_len(N)
 
-    extra = ''.join(reversed(seed[N-1:N+N-1]))
+    extra = ''
+    extra += seed[N+N-1:N-1:-1]
     N += 1
-    extra += ''.join(reversed(seed[N-1:N+N-1]))
-    print("LEN", len(extra))
+    extra += seed[N+N-1:N-1:-1]
     rs = start - 1 - L
 
     print(L, N, len(seed), start)
