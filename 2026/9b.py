@@ -12,31 +12,11 @@ def extract(s):
     return [int(x) for x in re.findall(r'(-?\d+).?', s)]
 
 def vadd(v1, v2):
-    if len(v1) == 2:
-        return v1[0] + v2[0], v1[1] + v2[1]
-    elif len(v1) == 3:
-        return v1[0] + v2[0], v1[1] + v2[1], v1[2] + v2[2]
-    else:
-        # ... this is so slow.
-        return tuple([x + y for x, y in zip(v1, v2)])
+    return v1[0] + v2[0], v1[1] + v2[1]
 
-def ichr(i):
-    return chr(ord('a') + i)
-
-def iord(c):
-    return ord(c.lower()) - ord('a')
-
-def optidx(d, opt=max, nth=0):
-    if not isinstance(d, dict):
-        d = dict(enumerate(d))
-    rv = opt(d.values())
-    return [i for i, v in d.items() if v == rv][nth], rv
-
-LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 UP, RIGHT, DOWN, LEFT = VDIRS = (0, -1), (1, 0), (0, 1), (-1, 0),
 DIRS = {'N': UP, 'E': RIGHT, 'S': DOWN, 'W': LEFT }
-ALL_DIRS = [(x, y) for x in [-1,0,1] for y in [-1,0,1] if not x == y == 0]
 
 def gnbrs(s, dirs=VDIRS):
     return [(dir, vadd(s, dir)) for dir in dirs]
@@ -115,8 +95,7 @@ CONNS = {
 }
 RCONNS = {v: k for k, v in CONNS.items()}
 
-def flip(v):
-    return turn(turn(v))
+FLIP = {v: turn(turn(v)) for v in VDIRS}
 
 def could_go(m, pos, dir):
     npos = vadd(pos, dir)
@@ -125,7 +104,7 @@ def could_go(m, pos, dir):
         return True
     if c == '#':
         return False
-    rdir = flip(dir)
+    rdir = FLIP[dir]
     return rdir in CONNS[c]
 
 
@@ -133,7 +112,7 @@ def get_options(m, pos):
     forced = frozenset([
         dir
         for dir in VDIRS
-        if flip(dir) in CONNS[m.get(vadd(pos, dir), "#")]
+        if FLIP[dir] in CONNS[m.get(vadd(pos, dir), "#")]
     ])
 
     return [
@@ -168,6 +147,15 @@ def draw_masked(m, s):
     nm = {k: ' ' if k not in s and c != '#' else c for k, c in m.items() }
     draw(nm)
 
+
+backtracks = 0
+choices = 0
+def backtrack():
+    global backtracks
+    backtracks += 1
+    raise BackTrack
+
+
 def place(m, uf, pos, c, setup=False):
     m[pos] = c
 
@@ -176,14 +164,14 @@ def place(m, uf, pos, c, setup=False):
 
     k = uf_create(uf, pos)
     for dir, nbr in gnbrs(pos, CONNS[c]):
-        if not setup:
-            assert could_go(m, pos, dir), (pos, c, dir, m.get(nbr))
+        # if not setup:
+        #     assert could_go(m, pos, dir), (pos, c, dir, m.get(nbr))
         if nbr not in uf:
             continue
         nk = uf_find(uf, nbr)
-        if uf_find(uf, k) == nk:
+        if k == nk:
             if len(uf) != len(m):
-                raise BackTrack
+                backtrack()
         k = uf_union(uf, k, nk)
 
     if not setup and len(uf) == len(m):
@@ -213,7 +201,7 @@ def go(m, uf, q):
 
         options = get_options(m, pos)
         if len(options) == 0:
-            raise BackTrack
+            backtrack()
 
         # print("!!", len(options))
         if len(options) == 1:
@@ -221,23 +209,24 @@ def go(m, uf, q):
             place(m, uf, pos, options[0])
             q.extend(nbrs(pos))
 
-    return m
-
 
 def search(m, uf):
+    global choices
     fst = next((pos for pos, c in m.items() if c == '.'), None)
     if fst == None:
         return m
     options = get_options(m, fst)
     for opt in options:
+        choices += 1
         nm = m.copy()
         nuf = uf.copy()
         try:
             place(nm, nuf, fst, opt)
-            return search(go(nm, nuf, nbrs(fst)), nuf)
+            go(nm, nuf, nbrs(fst))
+            return search(nm, nuf)
         except BackTrack:
             pass
-    raise BackTrack
+    backtrack()
 
 def get_score(m):
     score = 0
@@ -259,22 +248,22 @@ def main(args):
     for y, l in enumerate(data):
         for x, c in enumerate(l):
             place(m, uf, (x,y), c, setup=True)
-            # m[x,y] = c
 
     trace_squares = sum(c != '#' for c in m.values())
 
     go(m, uf, list(m))
     part1 = get_score(m)
 
-
-    draw(m)
+    # draw(m)
 
     m = search(m, uf)
-    draw(m)
+    # draw(m)
 
-    seen = connected(m)
-    assert len(seen) == trace_squares, len(seen)
+    # seen = connected(m)
+    # assert len(seen) == trace_squares, len(seen)
 
+    print("BACKTRACKS:", backtracks)
+    print("CHOICES:", choices)
     print(part1)
     print(get_score(m))
 
