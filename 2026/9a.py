@@ -100,10 +100,11 @@ def could_go(m, pos, dir):
     return rdir in CONNS[c]
 
 
-def do_pass(in_m):
-    m = in_m.copy()
+def go(m):
+    q = list(m)
 
-    for pos in list(m):
+    while q:
+        pos = q.pop()
         c = m.get(pos, "#")
         if c != '.':
             continue
@@ -113,21 +114,19 @@ def do_pass(in_m):
             for dir in VDIRS
             if flip(dir) in CONNS[m.get(vadd(pos, dir), "#")]
         ])
-        assert len(forced) <= 2
-        if len(forced) == 2:
-            m[pos] = RCONNS[forced]
-            continue
 
         options = [
             conn
             for conn, dirs in CONNS.items()
             if all(could_go(m, pos, dir) for dir in dirs)
+            if forced <= dirs
             if dirs
         ]
         # print("!!", len(options))
         if len(options) == 1:
             # print("!!!", options[0])
             m[pos] = options[0]
+            q.extend(vadd(pos, dir) for dir in VDIRS)
 
     return m
 
@@ -146,10 +145,7 @@ def main(args):
 
 
     # print(m)
-    oldm = None
-    while oldm != m:
-        oldm = m
-        m = do_pass(m)
+    go(m)
 
     draw(m)
 
