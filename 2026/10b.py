@@ -112,9 +112,6 @@ def dijkstra(m, edges, start, heuristic=None, target=None):
 def dist(v1, v2):
     return abs(v1[0] - v2[0]) + abs(v1[1] - v2[1])
 
-def h(p1, p2):
-    return max(dist(x, y) for x, y in zip(p1, p2))
-
 
 def go(data):
     m = {}
@@ -130,26 +127,38 @@ def go(data):
         m[p] = '.'
 
     target = tuple(p for p, c in m.items() if c == 'S')
-    m['TARGET'] = target
 
+    # run the "dijkstra" (really just BFS) once for each shelter in
+    # isolation to find the actual maze distance to each square
+    costs = []
+    for t in target:
+        cost, _ = dijkstra(
+            m,
+            edges,
+            (t,),
+        )
+        costs.append(cost)
 
+    # heuristic is the maximum distance that any robot must go
+    # has to be maximum because an A* heuristic must not overestimate
+    def h(p):
+        return max(c[(pi,)] for c, pi in zip(costs, p))
+
+    # this "dijkstra" is A*
     cost, _ = dijkstra(
         m,
         edges,
         spots,
-        heuristic=lambda x: h(target, x),
+        heuristic=h,
         target=target,
     )
     print("===", cost[target])
     return cost[target]
-    # # print(m)
-    # draw(m)
+
 
 def main(args):
     file = open(args[1]) if len(args) > 1 else sys.stdin
     data = [x.rstrip('\n').split('\n') for x in file.read().split('\n\n')]
-    # # data = [int(s.rstrip('\n')) for s in file]
-    # data = [s.rstrip('\n') for s in file]
 
     results = [go(r) for r in data]
     res = 1
