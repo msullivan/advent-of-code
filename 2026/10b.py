@@ -61,14 +61,9 @@ def draw(painted):
     print(l)
 
 
-# def set(t, i, v):
-#     lt = list(t)
-#     lt[i] = v
-#     return tuple(lt)
-
-
 def edges(m, pos):
     # XXX: CHAIN ROBOT COLLISIONS???
+    # ... no, they are disjoint areas and we mega rely on that
     for dir in VDIRS:
         lpos = list(pos)
         for i, v in enumerate(lpos):
@@ -76,8 +71,7 @@ def edges(m, pos):
             if m[v2] != '#':
                 lpos[i] = v2
 
-        if len(set(lpos)) == len(lpos):
-            yield tuple(lpos), 1
+        yield tuple(lpos), 1
 
 
 
