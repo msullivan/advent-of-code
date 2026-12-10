@@ -74,7 +74,6 @@ def edges(m, pos):
         yield tuple(lpos), 1
 
 
-
 # This is A* if you pass a heuristic and a target, otherwise Dijkstra's
 # edges should return a sequence of (nbr, weight) pairs
 def dijkstra(m, edges, start, heuristic=None, target=None):
@@ -89,8 +88,6 @@ def dijkstra(m, edges, start, heuristic=None, target=None):
         if k != cost[cur]:
             continue
         explored += 1
-        if explored % 100000 == 0:
-            print(explored)
 
         nbrs = list(edges(m, cur))
         for nbr, weight in nbrs:
@@ -135,8 +132,11 @@ def go(data):
 
     # heuristic is the maximum distance that any robot must go
     # has to be maximum because an A* heuristic must not overestimate
-    def h(p):
-        return max(c[(pi,)] for c, pi in zip(costs, p))
+    def h(p, func=max):
+        return func(c[(pi,)] for c, pi in zip(costs, p))
+
+    part1 = h(spots, func=sum)
+    # return part1, 0
 
     # this "dijkstra" is A*
     cost, _ = dijkstra(
@@ -147,7 +147,7 @@ def go(data):
         target=target,
     )
     print("===", cost[target])
-    return cost[target]
+    return part1, cost[target]
 
 
 def main(args):
@@ -155,10 +155,11 @@ def main(args):
     data = [x.rstrip('\n').split('\n') for x in file.read().split('\n\n')]
 
     results = [go(r) for r in data]
-    res = 1
-    for r in results:
-        print(r)
+    p1res = res = 1
+    for p1r, r in results:
+        p1res *= p1r
         res *= r
+    print(p1res)
     print(res)
 
 if __name__ == '__main__':
