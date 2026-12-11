@@ -9,6 +9,7 @@ import math
 import itertools
 import heapq
 import operator
+import dataclasses
 
 def extract(s):
     return [int(x) for x in re.findall(r'(-?\d+).?', s)]
@@ -86,14 +87,67 @@ backwards it is 'acc - X'
 
 """
 
+def mk_range(lo, hi):
+    return Range(lo, hi) # if lo <= hi else None
+
+@dataclasses.dataclass(frozen=True)
+class Range:
+    # I AM DOING INCLUSIVE I DON'T KNOW WHY [lo, hi]
+    lo: int
+    hi: int
+
+    def size(self):
+        return self.hi - self.lo + 1
+
+    def __add__(self, n):
+        assert isinstance(n, int)
+        return Range(self.lo + n, self.hi + n)
+
+    def __sub__(self, n):
+        assert isinstance(n, int)
+        return Range(self.lo - n , self.hi - n)
+
+    def __rsub__(self, n):
+        assert isinstance(n, int)
+        return Range(n - self.hi, n - self.lo)
+
+    def split(self, cmp, n):
+        if cmp == "<":
+            if self.hi < n:
+                return self, None
+            elif self.lo >= n:
+                return None, self
+            else:
+                assert self.lo < n <= self.hi
+                return mk_range(self.lo, n - 1), mk_range(n, self.hi)
+        else:
+            if self.lo > n:
+                return self, None
+            elif self.hi <= n:
+                return None, self
+            else:
+                return mk_range(n + 1, self.hi), mk_range(self.lo, n)
+
+
+def merge(r1, r2):
+    if r2.lo <= r1.hi + 1:
+        x = Range(r1.lo, max(r1.hi, r2.hi))
+        return x
+    else:
+        return None
+
+
 def apply(op, cmp, nums, acc):
     paccs = []
     racc = acc - nums[0] if op == "+" else nums[0] - acc
     if cmp:
-        if cmp(racc, nums[1]):
-            paccs.append(racc)
-        if not cmp(acc, nums[1]):
-            paccs.append(acc)
+        tp, _ = racc.split(cmp, nums[1])
+        if tp:
+            paccs.append(tp)
+
+        _, fp = acc.split(cmp, nums[1])
+        if fp:
+            paccs.append(fp)
     else:
         paccs.append(racc)
 
@@ -101,20 +155,29 @@ def apply(op, cmp, nums, acc):
 
 
 def run(prog, acc):
-    accs = {2026}
+    accs = [Range(2026, 2026)]
     for i, line in enumerate(reversed(prog)):
         nums = extract(line)
         op = "+" if " + " in line else "-"
         if " if " in line:
-            # cmp = "<" if "<" in line else ">"
-            cmp = operator.lt if "<" in line else operator.gt
+            cmp = "<" if "<" in line else ">"
         else:
             cmp = None
 
         accs = {*apply(op, cmp, nums, acc) for acc in accs}
+        saccs = sorted(accs, key=lambda x: x.lo)
+        accs = [saccs[0]]
+        # print('====', saccs)
+        for r in saccs[1:]:
+            if nr := merge(accs[-1], r):
+                accs[-1] = nr
+            else:
+                accs.append(r)
 
+        print('===')
         print(line)
-        print(accs)
+        # print(accs)
+        print(i, len(accs), sum(x.size() for x in accs))
         # print(i, len(accs), max(accs) - min(accs))
 
     return accs
@@ -125,7 +188,11 @@ def main(args):
     # data = [int(s.rstrip('\n')) for s in file]
     data = [s.rstrip('\n') for s in file]
 
-    print(len(run(data, 2026)))
+    res = run(data, 2026)
+    # print(res)
+    print(len(res))
+    print(sum(x.size() for x in res))
+
 
 if __name__ == '__main__':
     main(sys.argv)
