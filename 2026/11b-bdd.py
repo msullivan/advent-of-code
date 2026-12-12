@@ -4,9 +4,9 @@
 
 """
 need to make
-g(n) = 1 iff f(n + k) = 1
+g(n) = f(n + k)
 
-
+lt_k st lt_k(n) iff n < k (as a signed N-bit two's complement int)
 
 
 """
@@ -136,29 +136,29 @@ def or_bdds(lhs: Node, rhs: Node) -> Node:
         return merge_bdds(lhs, rhs, or_bdds)
 
 
-def add_to(bdd: Node, k: int, carry: bool, i: int, nbits: int) -> Node:
-    def gvar(bdd: Node) -> int:
-        return nbits if isinstance(bdd, LeafNode) else bdd.var
-
+@memoize
+def add_to(bdd: Node, k: int, nbits: int, carry: bool=False, i: int=0) -> Node:
+    """Produce g(n) such that g(n) == f(n + k)"""
 
     if isinstance(bdd, LeafNode):
         return bdd
 
-    print(bdd.var, i)
+    k_bit = bool(k & (1 << i))
+    toggle = carry ^ k_bit
+
     if bdd.var == i:
-        k_bit = bool(k & (1 << i))
-        toggle = carry ^ k_bit
-
+        # If this bit is set, this position is toggled so we flip
         of, ot = (bdd.false, bdd.true) if not toggle else (bdd.true, bdd.false)
+    else:
+        of = ot = bdd
 
-        tf = add_to(of, k, carry and k_bit, i+1, nbits)
-        tt = add_to(ot, k, carry or k_bit, i+1, nbits)
+    tf = add_to(of, k, nbits, carry and k_bit, i+1)
+    tt = add_to(ot, k, nbits, carry or k_bit, i+1)
 
-        return Node(bdd.var, tf, tt)
-    # idfk.
+    if tf == tt:
+        return tt
 
-
-    assert 0
+    return Node(i, tf, tt)
 
 
 def count_bdd_orig(bdd: Node, nbits: int) -> int:
@@ -273,13 +273,13 @@ def bdd_size(bdd: Node) -> int:
 
 
 def test():
-    bdd = addr_mask_to_bdd((0b100, 0b01), 3)
+    bdd = addr_mask_to_bdd((0b100, 0b010), 3)
     # bdd = addr_mask_to_bdd((0b101, 0b0), 3)
     print(bdd)
 
     print(list(enum_bdd(bdd, 3)))
 
-    nbdd = add_to(bdd, -1, False, 0, 3)
+    nbdd = add_to(bdd, -1, 3)
     print(nbdd)
     print(list(enum_bdd(nbdd, 3)))
 
